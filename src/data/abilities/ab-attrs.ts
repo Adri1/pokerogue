@@ -55,6 +55,7 @@ import type {
   PokemonDefendCondition,
   PokemonStatStageChangeFunc,
 } from "#types/ability-types";
+import type { AbilityBattlerTagType } from "#types/battler-tags";
 import type { Move, MoveConditionFunc, StatusEffectAttr } from "#types/move-types";
 import type { StatChange } from "#types/stat-change";
 import type { Closed, Exact } from "#types/type-helpers";
@@ -3083,6 +3084,29 @@ export class PreLeaveFieldRemoveSuppressAbilitiesSourceAbAttr extends PreLeaveFi
   }
 }
 
+/**
+ * Ability attribute used to remove battler tags when the user's ability is suppressed.
+ */
+// TODO: Use this for Truant, Slow Start, etc (almost all of the AbilityBattlerTags)
+// so that they get culled the moment the ability is lost (instead of whenever they next trigger)
+export class PreLeaveFieldRemoveBattlerTagAbAttr extends PreLeaveFieldAbAttr {
+  /** The {@linkcode AbilityBattlerTagType} to remove. */
+  private readonly tagType: AbilityBattlerTagType;
+
+  constructor(tagType: AbilityBattlerTagType) {
+    super(false);
+    this.tagType = tagType;
+  }
+
+  public override canApply({ pokemon }: AbAttrBaseParams): boolean {
+    return !!pokemon.getTag(this.tagType);
+  }
+
+  public override apply({ pokemon }: AbAttrBaseParams): void {
+    pokemon.removeTag(this.tagType);
+  }
+}
+
 export interface PreStatStageChangeAbAttrParams extends AbAttrBaseParams {
   changes: readonly StatChange[];
   /**
@@ -4930,7 +4954,7 @@ export class PostFaintFormChangeAbAttr extends PostFaintAbAttr {
   private readonly formFunc: (p: Pokemon) => number;
 
   constructor(formFunc: (p: Pokemon) => number) {
-    super(true);
+    super(false);
 
     this.formFunc = formFunc;
   }
